@@ -34,7 +34,6 @@ def cooling(TS, mdot):
     # near-horizon cooling estimate from YAH Eq. (A5)
     return alpha * mdot * old.J(k * TS / (m_e * c**2))
 
-
 def residual(logX, Y_photo, rmin):
     # write Roy's temperature equation in terms of X
     X = np.exp(logX)
@@ -43,7 +42,6 @@ def residual(logX, Y_photo, rmin):
     Y = Y_photo * np.clip(R_ratio, rmin, 1.0)
     X_new = old.F(Y)
     return np.log(X_new) - logX
-
 
 def solve_temperature(M, Z, Tc, Tp, v_rel=0, scan=48):
     # search each side of the small jump in J at X=1
@@ -99,7 +97,6 @@ def solve_temperature(M, Z, Tc, Tp, v_rel=0, scan=48):
     root[count != 1] = np.nan
     return (m_e*c**2/k * np.exp(root)).reshape(Tc.shape), count.reshape(Tc.shape)
 
-
 def calculate(masses, z, scan=48, v_rel=0):
     # mass and redshift grid
     M, Z = masses[:, None], z[None, :]
@@ -118,7 +115,6 @@ def intervals(z, mask):
     ids = np.flatnonzero(mask)
     groups = np.split(ids, np.flatnonzero(np.diff(ids)>1)+1)
     return ', '.join(f'{z[g[0]]:.1f}-{z[g[-1]]:.1f}' for g in groups if g.size) or 'none'
-
 
 def summarize(d):
     masses, z, h = d['masses'], d['z'], d['HtB']
@@ -141,7 +137,6 @@ def summarize(d):
         mask = a>=1
         print(label, 'minimum HtB among Cff>=1 points:',
               np.min(h[mask]) if mask.any() else 'none')
-
 
 def check_source(d):
     # check 80 of the accepted roots using Roy's original equation
@@ -273,7 +268,6 @@ def main():
     plot_bounds(d, out)
     plot_comparison(d, out)
     print('\nSaved the figures and numerical data in', out.resolve())
-
 
 if __name__ == '__main__':
     main()
