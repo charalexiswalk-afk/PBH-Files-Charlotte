@@ -249,7 +249,7 @@ def plot_mass_maxima(d, out):
         ax.scatter(masses[i], a[i], s=45, color='#bd493e', edgecolor='black', zorder=5)
         ax.vlines(masses[i], 1e-3, a[i], color='#777777', ls=':', lw=1)
         ax.annotate(rf'$M={masses[i]:,.0f}\,M_\odot$', xy=(masses[i],a[i]),
-                    xytext=(.43,.82), textcoords='axes fraction',
+                    xytext=(.52,.22), textcoords='axes fraction',
                     arrowprops=dict(arrowstyle='->', color='#555555'), fontsize=11)
         # show actual grid samples rather than an interpolated crossing
         lower=max(i-3,0); upper=min(i+4,len(masses))
@@ -277,55 +277,56 @@ def plot_mass_maxima(d, out):
 
 def plot_comparison(d, out):
     z, masses = d['z'], d['masses']
-    fig, axes = plt.subplots(1,3,figsize=(13,5.2),sharey=True)
-    styles = [('collisional','#23668e',':','Collisional'),
-              ('single_branch','#bd493e','-','Single branch'),
-              ('photoionization','#268064','--','Photoionization')]
-    for ax,mass in zip(axes,[1e3,1e4,1e5]):
-        i=np.argmin(abs(np.log(masses/mass)))
-        a=d['single_branch'][i]
-        h=d['HtB'][i]
-        # shade only consecutive sampled redshifts with Cff >= 1
-        ids=np.flatnonzero(a>=1)
-        for group in np.split(ids,np.flatnonzero(np.diff(ids)>1)+1):
-            if group.size:
-                ax.axvspan(z[group[0]],z[group[-1]],color='#bd493e',alpha=.13,lw=0)
-        for key,color,ls,label in styles:
-            ax.loglog(z,d[key][i],color=color,ls=ls,lw=2.1,label=label)
-        ax.loglog(z,h,color='#353b46',ls='-.',lw=1.7,label=r'$Ht_B$')
-        ax.axhline(1,color='#777777',lw=1.1)
-        ax.axhline(.1,color='#999999',lw=1,ls=':')
-        ax.set(xlabel='Redshift $z$',title=rf'$10^{{{int(np.log10(mass))}}}\,M_\odot$',
-               xlim=(z[0],z[-1]),ylim=(1e-3,30))
-        ax.xaxis.set_major_locator(FixedLocator([50,100,300,1000,3000,10000]))
-        ax.xaxis.set_major_formatter(FuncFormatter(lambda x,pos:f'{x:g}'))
+    fig, axes = plt.subplots(1, 3, figsize=(13, 5.0), sharey=True)
+    styles = [('collisional', '#23668e', ':', 'Collisional'),
+              ('single_branch', '#bd493e', '-', 'Single branch'),
+              ('photoionization', '#268064', '--', 'Photoionization')]
+    for ax, mass in zip(axes, [1e3, 1e4, 1e5]):
+        i = np.argmin(abs(np.log(masses/mass)))
+        a, h = d['single_branch'][i], d['HtB'][i]
+        # shade consecutive redshift samples with Cff >= 1
+        ids = np.flatnonzero(a >= 1)
+        groups = [g for g in np.split(ids, np.flatnonzero(np.diff(ids)>1)+1) if g.size]
+        for group in groups:
+            ax.axvspan(z[group[0]], z[group[-1]], color='#bd493e', alpha=.13, lw=0)
+        for key, color, ls, label in styles:
+            ax.loglog(z, d[key][i], color=color, ls=ls, lw=2.1, label=label)
+        ax.loglog(z, h, color='#353b46', ls='-.', lw=1.7, label=r'$Ht_B$')
+        ax.axhline(1, color='#777777', lw=1.1)
+        ax.axhline(.1, color='#999999', lw=1, ls=':')
+        ax.set(xlabel='Redshift $z$', title=rf'$10^{{{int(np.log10(mass))}}}\,M_\odot$',
+               xlim=(z[0], z[-1]), ylim=(1e-3, 30))
+        ax.xaxis.set_major_locator(FixedLocator([50, 100, 300, 1000, 3000, 10000]))
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda x, pos: f'{x:g}'))
         ax.xaxis.set_minor_formatter(NullFormatter())
-        ax.tick_params(axis='both',labelsize=10)
-        ax.grid(axis='x',alpha=.12)
-        j=np.nanargmax(a)
-        ax.plot(z[j],a[j],'o',ms=5,color='#bd493e',zorder=6)
-        ax.text(.04,.95,rf'Maximum $C_{{\rm ff,S}}={a[j]:.3g}$'+'\n'+rf'$z={z[j]:.0f}$',
-                transform=ax.transAxes,va='top',fontsize=10,color='#a3352c',
-                bbox=dict(fc='white',ec='none',alpha=.93,pad=2))
-        if mass==1e4:
-            ax.vlines(z[j],h[j],a[j],color='#333333',ls=':',lw=1.4)
-            ax.plot(z[j],h[j],'o',ms=5,color='#353b46',zorder=6)
-            ax.annotate(rf'$Ht_B={h[j]:.3f}$',xy=(z[j],h[j]),xytext=(1700,.18),
-                        arrowprops=dict(arrowstyle='->',color='#353b46'),fontsize=10,
-                        ha='center',bbox=dict(fc='white',ec='none',alpha=.9,pad=1))
-            if ids.size:
-                ax.text(.04,.79,rf'$C_{{\rm ff,S}}\geq1$: $z={z[ids[0]]:.0f}$--${z[ids[-1]]:.0f}$',
-                        transform=ax.transAxes,fontsize=10,color='#a3352c')
+        ax.tick_params(axis='both', labelsize=10)
+        ax.grid(axis='x', alpha=.12)
+
+        # compare both ratios at the redshift of maximum single-branch cooling
+        j = np.nanargmax(a)
+        ax.vlines(z[j], min(h[j], a[j]), max(h[j], a[j]), color='#333333', ls=':', lw=1.2)
+        ax.plot(z[j], a[j], 'o', ms=5, color='#bd493e', zorder=6)
+        ax.plot(z[j], h[j], 'o', ms=5, color='#353b46', zorder=6)
+        ranges = ', '.join(f'{z[g[0]]:.0f}–{z[g[-1]]:.0f}' for g in groups) or 'none'
+        # use the empty part of each panel so the labels do not cover the curves
+        x, y = (.04, .96) if mass < 1e5 else (.04, .24)
+        text = '\n'.join([rf'Maximum $C_{{\rm ff,S}}={a[j]:.4g}$',
+                          rf'$z={z[j]:.0f}$,  $Ht_B={h[j]:.4g}$',
+                          r'$C_{\rm ff,S}\geq1$: '+(f'$z$ = {ranges}' if groups else ranges)])
+        ax.text(x, y, text, transform=ax.transAxes, ha='left', va='top',
+                fontsize=10, color='#a3352c', linespacing=1.3)
+
     axes[0].set_ylabel('Dimensionless timescale ratio')
-    axes[0].yaxis.set_major_locator(FixedLocator([.001,.01,.1,1,10]))
-    axes[0].yaxis.set_major_formatter(FuncFormatter(lambda y,pos:f'{y:g}'))
-    handles, labels=axes[0].get_legend_handles_labels()
-    handles.append(Patch(facecolor='#bd493e',alpha=.13,label=r'Single branch $C_{\rm ff,S}\geq1$'))
+    axes[0].yaxis.set_major_locator(FixedLocator([.001, .01, .1, 1, 10]))
+    axes[0].yaxis.set_major_formatter(FuncFormatter(lambda y, pos: f'{y:g}'))
+    handles, labels = axes[0].get_legend_handles_labels()
+    handles.append(Patch(facecolor='#bd493e', alpha=.13))
     labels.append(r'Single branch $C_{\rm ff,S}\geq1$')
-    fig.suptitle(r'Cooling and expansion versus redshift ($v_{\rm rel}=0$)',fontsize=15,y=.98)
-    fig.legend(handles,labels,loc='upper center',bbox_to_anchor=(.5,.90),ncol=5,frameon=False,fontsize=10)
-    fig.subplots_adjust(left=.085,right=.985,bottom=.15,top=.77,wspace=.12)
-    fig.savefig(out/'cooling_branch_comparison.png',dpi=300,bbox_inches='tight',facecolor='white')
+    fig.suptitle(r'Cooling and expansion versus redshift ($v_{\rm rel}=0$)', fontsize=15, y=.98)
+    fig.legend(handles, labels, loc='upper center', bbox_to_anchor=(.5, .925),
+               ncol=5, frameon=False, fontsize=10)
+    fig.subplots_adjust(left=.085, right=.985, bottom=.13, top=.81, wspace=.12)
+    fig.savefig(out/'cooling_branch_comparison.png', dpi=300, bbox_inches='tight', facecolor='white')
 
 def main():
     # save each run in a separate local folder
@@ -345,3 +346,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
