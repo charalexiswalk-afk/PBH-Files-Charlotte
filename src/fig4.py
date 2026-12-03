@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # load HyRec recombination history
-DATA_FILE = Path(__file__).resolve().parent.parent / "data/output_xe.dat"
+DATA_FILE = Path(__file__).resolve().parent.parent / "output_xe.dat"
 data = np.loadtxt(DATA_FILE)
 
 z = data[:,0]
